@@ -13,9 +13,17 @@ import {
 import { useState } from 'react';
 import { Cabecalho } from '../components/Cabecalho';
 
+export interface PerfilInstituicao {
+  nome: string;
+  porte: string;
+  responsavelPelaTi: string;
+  usoDeProntuario: string;
+}
+
 interface PaginaPerfilProps {
+  perfil: PerfilInstituicao | null;
   aoVoltar: () => void;
-  aoAvancar: () => void;
+  aoAvancar: (perfil: PerfilInstituicao) => void;
 }
 
 interface GrupoDeOpcoesProps {
@@ -46,11 +54,11 @@ function GrupoDeOpcoes({ titulo, opcoes, valor, aoMudar }: GrupoDeOpcoesProps) {
   );
 }
 
-export function PaginaPerfil({ aoVoltar, aoAvancar }: PaginaPerfilProps) {
-  const [nomeDaInstituicao, setNomeDaInstituicao] = useState('Hospital São Exemplo');
-  const [porte, setPorte] = useState('Médio');
-  const [responsavelPelaTi, setResponsavelPelaTi] = useState('Empresa terceirizada');
-  const [usoDeProntuario, setUsoDeProntuario] = useState('Sim');
+export function PaginaPerfil({ perfil, aoVoltar, aoAvancar }: PaginaPerfilProps) {
+  const [nomeDaInstituicao, setNomeDaInstituicao] = useState(perfil?.nome ?? '');
+  const [porte, setPorte] = useState(perfil?.porte ?? 'Médio');
+  const [responsavelPelaTi, setResponsavelPelaTi] = useState(perfil?.responsavelPelaTi ?? 'Empresa terceirizada');
+  const [usoDeProntuario, setUsoDeProntuario] = useState(perfil?.usoDeProntuario ?? 'Sim');
 
   return (
     <div className="pagina">
@@ -71,7 +79,8 @@ export function PaginaPerfil({ aoVoltar, aoAvancar }: PaginaPerfilProps) {
             <Stack gap="xl">
               <TextInput
                 label="Nome da instituição"
-                description="Opcional, aparece apenas na demonstração do relatório"
+                description="Opcional. O nome aparece no relatório, no PDF e no arquivo de respostas."
+                placeholder="Ex.: Hospital São Exemplo"
                 size="md"
                 value={nomeDaInstituicao}
                 onChange={(evento) => setNomeDaInstituicao(evento.currentTarget.value)}
@@ -102,7 +111,7 @@ export function PaginaPerfil({ aoVoltar, aoAvancar }: PaginaPerfilProps) {
             <Button variant="outline" size="md" onClick={aoVoltar}>
               Voltar
             </Button>
-            <Button size="md" onClick={aoAvancar}>
+            <Button size="md" onClick={() => aoAvancar({ nome: nomeDaInstituicao, porte, responsavelPelaTi, usoDeProntuario })}>
               Ir para o questionário
             </Button>
           </Group>

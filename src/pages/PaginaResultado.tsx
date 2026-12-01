@@ -4,12 +4,14 @@ import {
   Container,
   Group,
   Paper,
-  Progress,
   RingProgress,
   Stack,
   Text,
   Title,
 } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
+import { useState } from 'react';
+import { Bar, BarChart, Rectangle, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { Cabecalho } from '../components/Cabecalho';
 import type { Classificacao, ResultadoScoring } from '../scoring/tipos';
 import { corDaClassificacao, nomeDaClassificacao } from '../components/classificacao';
@@ -43,6 +45,14 @@ export function PaginaResultado({
   aoIrParaInicio,
 }: PaginaResultadoProps) {
   const corGeral = corDaClassificacao[resultado.classificacaoGeral];
+
+  const [mostrarTodas, setMostrarTodas] = useState(false);
+  const prioridades = resultado.pontosDeAtencao;
+  const telaEstreita = useMediaQuery('(max-width: 36em)');
+  // Rótulo e barra usam a mesma altura: 2 linhas de nome no desktop e 3 no celular.
+  const alturaDominio = telaEstreita ? 92 : 68;
+  const primeiraAcao = prioridades[0];
+  const visiveis = mostrarTodas ? prioridades : prioridades.slice(0, 3);
 
   return (
     <div className="pagina">
@@ -106,6 +116,14 @@ export function PaginaResultado({
                     80–100 Alto
                   </Badge>
                 </Group>
+
+                {primeiraAcao && (
+                  <div className="acao-inicial">
+                    <Text fw={700} size="sm">Primeira ação · {primeiraAcao.dominioNome}</Text>
+                    <Text mt={4}>{primeiraAcao.recomendacao}</Text>
+                  </div>
+                )}
+                <Button w="fit-content" onClick={aoVerRelatorio}>Ver relatório</Button>
               </Stack>
             </div>
           </Paper>
@@ -116,25 +134,35 @@ export function PaginaResultado({
                 Nota por domínio
               </Title>
 
-              <Stack gap="lg">
-                {resultado.dominios.map((dominio) => (
-                  <div key={dominio.dominioId} className="linha-dominio">
-                    <Group justify="space-between">
-                      <Text>{dominio.nome}</Text>
-                      <Text fw={800}>
-                        {dominio.scoreExibicao} ·{' '}
-                        {nomeDaClassificacao[dominio.classificacao]}
+              <div className="comparacao-dominios">
+                <ul className="rotulos-dominios">
+                  {resultado.dominios.map((dominio) => (
+                    <li key={dominio.dominioId} style={{ height: alturaDominio }}>
+                      <Text size="sm" fw={600}>{dominio.nome}</Text>
+                      <Text size="xs" className="texto-suave">
+                        {dominio.scoreExibicao}/100 · {nomeDaClassificacao[dominio.classificacao]}
                       </Text>
-                    </Group>
-
-                    <Progress
-                      value={dominio.scoreExibicao}
-                      color={corDaClassificacao[dominio.classificacao]}
-                      size="sm"
-                    />
-                  </div>
-                ))}
-              </Stack>
+                    </li>
+                  ))}
+                </ul>
+                <div aria-hidden="true" className="barras-dominios">
+                  <ResponsiveContainer width="100%" height={resultado.dominios.length * alturaDominio + 24}>
+                    <BarChart data={resultado.dominios} layout="vertical"
+                      margin={{ top: 0, right: 12, bottom: 0, left: 8 }} accessibilityLayer={false}>
+                      <XAxis type="number" domain={[0, 100]} ticks={[0, 50, 100]}
+                        height={24} tick={{ fill: 'var(--hs-texto-suave)', fontSize: 12 }}
+                        axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="dominioId" hide />
+                      {/* Sem shape, o Recharts descarta a barra de nota 0 junto com o fundo. */}
+                      <Bar dataKey="scoreExibicao" barSize={12} radius={6}
+                        shape={<Rectangle />}
+                        fill="var(--mantine-color-healthsec-7)"
+                        background={{ fill: 'var(--hs-superficie-neutra)', radius: 6 }}
+                        isAnimationActive={false} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
             </Paper>
 
             <Stack gap="md">
@@ -151,7 +179,7 @@ export function PaginaResultado({
                   </Text>
                 </Paper>
               ) : (
-                resultado.pontosDeAtencao.map((ponto, indice) => (
+                visiveis.map((ponto, indice) => (
                   <Paper
                     key={ponto.perguntaId}
                     className="cartao-prioridade"
@@ -167,11 +195,11 @@ export function PaginaResultado({
                       </Group>
 
                       <Text fw={800} size="lg">
-                        {ponto.pergunta}
+                        {ponto.recomendacao}
                       </Text>
 
                       <Text className="texto-suave">
-                        Recomendação: {ponto.recomendacao}
+                        {ponto.pergunta}
                       </Text>
 
                       <Text size="sm" fw={700}>
@@ -181,16 +209,18 @@ export function PaginaResultado({
                   </Paper>
                 ))
               )}
+              {prioridades.length > 3 && (
+                <Button variant="light" aria-expanded={mostrarTodas}
+                  onClick={() => setMostrarTodas(!mostrarTodas)}>
+                  {mostrarTodas ? 'Mostrar apenas as três primeiras' : `Ver todas (${prioridades.length})`}
+                </Button>
+              )}
             </Stack>
           </div>
 
           <Group justify="space-between">
             <Button variant="outline" size="md" onClick={aoRevisar}>
               Revisar respostas
-            </Button>
-
-            <Button size="md" onClick={aoVerRelatorio}>
-              Ver relatório
             </Button>
           </Group>
         </Stack>

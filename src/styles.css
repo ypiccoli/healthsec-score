@@ -264,11 +264,6 @@ body {
   color: #ffdda0;
 }
 
-.linha-dominio {
-  display: grid;
-  gap: 6px;
-}
-
 .cartao-prioridade {
   border: 1px solid var(--hs-borda);
   background: var(--hs-superficie);
@@ -446,4 +441,166 @@ body {
     border: 1px solid var(--hs-borda);
     background: var(--hs-superficie-neutra);
   }
+}
+
+@page {
+  size: A4;
+  margin: 15mm;
+
+  @bottom-left { content: "HealthSec Score"; color: #476166; font: 9pt sans-serif; }
+  @bottom-right { content: counter(page) " / " counter(pages); color: #476166; font: 9pt sans-serif; }
+}
+
+@media print {
+  .pagina-relatorio .cabecalho-site,
+  .pagina-relatorio .acoes-relatorio,
+  .pagina-relatorio .lista-dominios-mobile {
+    display: none !important;
+  }
+
+  .pagina-relatorio,
+  .pagina-relatorio .relatorio-container,
+  .pagina-relatorio .grade-relatorio,
+  .pagina-relatorio .folha-relatorio {
+    display: block;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: white;
+    color: black;
+  }
+
+  .folha-relatorio {
+    --hs-texto: #172c33;
+    --hs-texto-suave: #42565d;
+    --hs-superficie: white;
+    --hs-superficie-suave: #eef6f5;
+    --hs-borda: #c6d5d6;
+    --mantine-color-text: #172c33;
+    color-scheme: light;
+    print-color-adjust: exact;
+  }
+
+  .folha-relatorio .mantine-Stack-root {
+    display: block;
+  }
+
+  .folha-relatorio .mantine-Stack-root > * + * {
+    margin-top: 0.5em;
+  }
+
+  .folha-relatorio .tabela-relatorio-desktop,
+  .folha-relatorio .tabela-relatorio-desktop div {
+    display: block;
+    min-width: 0 !important;
+    overflow: visible !important;
+  }
+
+  .folha-relatorio :is(tr, .explicacao-pergunta) {
+    break-inside: avoid;
+  }
+
+  .folha-relatorio :is(h1, h2) {
+    break-after: avoid;
+  }
+}
+
+.acao-inicial {
+  border-inline-start: 3px solid var(--mantine-color-healthsec-7);
+  padding: 12px 16px;
+  background: var(--hs-superficie-suave);
+  color: var(--hs-texto);
+  text-align: start;
+}
+
+.comparacao-dominios {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.rotulos-dominios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rotulos-dominios li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.barras-dominios {
+  min-width: 0;
+}
+
+@media print {
+  .detalhes-prioridades {
+    break-before: page;
+  }
+
+  .folha-relatorio .acao-inicial {
+    border-color: #176b69;
+    margin-block: 15pt;
+  }
+}
+
+@media (max-width: 36em) {
+  .comparacao-dominios {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.marca-impressa, .indicadores-impressos, .barra-impressa {
+  display: none;
+}
+
+@media print {
+  .folha-relatorio .marca-impressa {
+    display: block;
+    color: #126963;
+    font-weight: 750;
+    letter-spacing: .025em;
+    border-top: 4pt solid #126963;
+    padding-top: 7pt;
+    margin-bottom: 18pt;
+  }
+
+  .folha-relatorio .cabecalho-do-relatorio { align-items: end; }
+  .folha-relatorio .titulo-principal { font-size: 28pt; overflow-wrap: anywhere; }
+  .folha-relatorio .resumo-relatorio {
+    padding: 12pt 14pt;
+    margin-block: 12pt;
+    border: 1px solid #a6c9c5;
+    background: #eef6f5;
+  }
+  .indicadores-impressos { display: block; margin-left: auto; font-size: 10pt; }
+  .folha-relatorio .mantine-Badge-root { background: white; color: #203e40; border: 1px solid #789795; }
+  .folha-relatorio table { font-size: 10pt; border-collapse: collapse; width: 100%; }
+  .folha-relatorio th { color: #254b4d; background: #e3efed; text-align: left; }
+  .folha-relatorio :is(th, td) { padding: 6pt; border-bottom: 1px solid #ccd8d8; }
+  .folha-relatorio td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .barra-impressa {
+    display: inline-block;
+    vertical-align: middle;
+    width: 18mm;
+    height: 4pt;
+    background: #dce6e5;
+    margin-right: 6pt;
+  }
+  .barra-impressa > span { display: block; height: 100%; background: #16746d; }
+  .folha-relatorio .explicacao-pergunta {
+    color: #172c33;
+    background: white;
+    border: 1px solid #d1dcdc;
+    border-left: 3pt solid #40817b;
+    padding: 9pt 12pt;
+    margin-bottom: 7pt;
+  }
+  .folha-relatorio .explicacao-pergunta .mantine-Text-root { font-size: 10pt; line-height: 1.35; }
 }

@@ -14,19 +14,39 @@ import { useState } from 'react';
 import { Cabecalho } from '../components/Cabecalho';
 import type { ResultadoScoring } from '../scoring/tipos';
 import { corDaClassificacao, nomeDaClassificacao } from '../components/classificacao';
+import { montarArquivoDeRespostas } from '../schema/arquivoRespostas';
+import type { Respostas } from '../schema/questionario';
+import type { PerfilInstituicao } from './PaginaPerfil';
 
 interface PaginaRelatorioProps {
+  respostas: Respostas;
+  perfil: PerfilInstituicao | null;
   resultado: ResultadoScoring;
   aoVoltarParaResultado: () => void;
   aoIrParaInicio: () => void;
 }
 
 export function PaginaRelatorio({
+  respostas,
+  perfil,
   resultado,
   aoVoltarParaResultado,
   aoIrParaInicio,
 }: PaginaRelatorioProps) {
   const [mensagemDeDemonstracao, setMensagemDeDemonstracao] = useState('');
+
+  function baixarRespostas() {
+    const conteudo = montarArquivoDeRespostas(perfil, respostas);
+    const arquivo = new Blob([JSON.stringify(conteudo, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(arquivo);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'healthsec-respostas.json';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   function demonstrarAcao(acao: string) {
     setMensagemDeDemonstracao(
@@ -35,7 +55,7 @@ export function PaginaRelatorio({
   }
 
   return (
-    <div className="pagina">
+    <div className="pagina pagina-relatorio">
       <Cabecalho
         aoIrParaInicio={aoIrParaInicio}
         aoVoltarParaResultado={aoVoltarParaResultado}
@@ -45,6 +65,7 @@ export function PaginaRelatorio({
         <div className="grade-relatorio">
           <Paper className="cartao-site folha-relatorio" radius="md">
             <Stack gap="xl">
+              <div className="marca-impressa">HealthSec Score</div>
               <Group
                 justify="space-between"
                 align="flex-start"
@@ -55,7 +76,7 @@ export function PaginaRelatorio({
                     RELATÓRIO DE AUTOAVALIAÇÃO
                   </Text>
                   <Title order={1} mt="xs" className="titulo-principal">
-                    Resultado da avaliação
+                    {perfil?.nome.trim() || 'Resumo da avaliação'}
                   </Title>
                 </div>
 
@@ -80,7 +101,17 @@ export function PaginaRelatorio({
                 >
                   {nomeDaClassificacao[resultado.classificacaoGeral]}
                 </Badge>
+                <div className="indicadores-impressos">
+                  <strong>{resultado.dominios.length}</strong> domínios avaliados
+                  <span> · </span>
+                  <strong>{resultado.pontosDeAtencao.length}</strong> pontos de atenção
+                </div>
               </Group>
+
+              <div className="acao-inicial">
+                <Text fw={700}>{resultado.pontosDeAtencao.length ? 'Primeira ação recomendada' : 'Manutenção dos controles'}</Text>
+                <Text>{resultado.pontosDeAtencao[0]?.recomendacao ?? 'Todas as respostas atingiram a pontuação máxima. Revise os controles periodicamente.'}</Text>
+              </div>
 
               <div>
                 <Title order={2} mb="md">
@@ -104,7 +135,12 @@ export function PaginaRelatorio({
                       {resultado.dominios.map((dominio) => (
                         <Table.Tr key={dominio.dominioId}>
                           <Table.Td>{dominio.nome}</Table.Td>
-                          <Table.Td>{dominio.scoreExibicao}/100</Table.Td>
+                          <Table.Td>
+                            <span className="barra-impressa" aria-hidden="true">
+                              <span style={{ width: `${dominio.scoreExibicao}%` }} />
+                            </span>
+                            {dominio.scoreExibicao}/100
+                          </Table.Td>
                           <Table.Td>
                             {nomeDaClassificacao[dominio.classificacao]}
                           </Table.Td>
@@ -136,7 +172,7 @@ export function PaginaRelatorio({
                 </Stack>
               </div>
 
-              <div>
+              <div className={resultado.pontosDeAtencao.length ? "detalhes-prioridades" : undefined}>
                 <Title order={2} mb="md">
                   Recomendações e pontos de atenção
                 </Title>
@@ -189,7 +225,7 @@ export function PaginaRelatorio({
             </Stack>
           </Paper>
 
-          <Stack gap="lg">
+          <Stack gap="lg" className="acoes-relatorio">
             <Paper className="cartao-site" p="xl" radius="md">
               <Title order={2} mb="md">
                 Baixar
@@ -198,22 +234,21 @@ export function PaginaRelatorio({
               <Stack>
                 <Button
                   size="md"
-                  onClick={() => demonstrarAcao('O relatório em PDF')}
+                  onClick={() => window.print()}
                 >
-                  Baixar relatório em PDF
+                  Salvar em PDF
                 </Button>
 
                 <Button
                   size="md"
                   variant="outline"
-                  onClick={() => demonstrarAcao('O arquivo de respostas')}
+                  onClick={baixarRespostas}
                 >
                   Baixar respostas (.json)
                 </Button>
 
                 <Text className="texto-suave">
-                  Os botões demonstram a interface; nenhum arquivo é gerado
-                  nesta etapa.
+                  Para guardar o relatório, escolha “Salvar como PDF” no destino da impressão.
                 </Text>
               </Stack>
             </Paper>

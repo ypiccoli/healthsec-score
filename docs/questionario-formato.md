@@ -57,15 +57,31 @@ O teste em `src/schema/questionario.test.ts` confere o formato, as 20 perguntas 
 
 ## Arquivo de respostas
 
-O arquivo que o usuário baixa também é validado com Zod ao ser carregado, porque vem de fora e pode ter sido editado à mão. Formato proposto (Gabriel define no PR de salvar/carregar):
+O relatório baixa este arquivo. Quem o monta é [`src/schema/arquivoRespostas.ts`](../src/schema/arquivoRespostas.ts). Ao carregar (#24), o arquivo deve ser validado com Zod, porque vem de fora e pode ter sido editado à mão. Mudou o formato, atualize este documento no mesmo PR.
 
 ```json
 {
   "versao": 1,
-  "instituicao": { "nome": "Clínica Exemplo", "tipo": "clinica", "porte": "pequeno" },
+  "instituicao": {
+    "nome": "Clínica Exemplo",
+    "porte": "pequeno",
+    "responsavelPelaTi": "equipe-propria",
+    "usoDeProntuario": "sim"
+  },
   "respostas": { "backup-01": 1, "backup-02": 2 }
 }
 ```
+
+| Campo | Valores |
+|---|---|
+| `versao` | `1`. |
+| `instituicao` | Dados do perfil, ou `null` quando o perfil não foi preenchido. |
+| `nome` | Texto livre. Pode ser vazio (`""`), porque o campo é opcional. |
+| `porte` | `pequeno`, `medio` ou `grande`. |
+| `responsavelPelaTi` | `equipe-propria`, `empresa-terceirizada` ou `nao-temos`. |
+| `usoDeProntuario` | `sim`, `parcialmente` ou `nao`. |
+
+Os códigos são o texto da opção na tela em minúsculas, sem acento e com hífen no lugar do espaço (função `paraCodigo`). Para voltar ao texto, compare o código com o de cada opção.
 
 `respostas` mapeia o id da pergunta para o **índice da opção escolhida**. Id que não existe no questionário é ignorado, e índice fora da faixa invalida o arquivo.
 

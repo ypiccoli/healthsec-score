@@ -2,7 +2,7 @@ import { Alert, Container } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import dadosDoQuestionario from './data/questionario.json';
 import { PaginaInicial } from './pages/PaginaInicial';
-import { PaginaPerfil } from './pages/PaginaPerfil';
+import { PaginaPerfil, type PerfilInstituicao } from './pages/PaginaPerfil';
 import { PaginaQuestionario } from './pages/PaginaQuestionario';
 import { PaginaRelatorio } from './pages/PaginaRelatorio';
 import { PaginaResultado } from './pages/PaginaResultado';
@@ -17,6 +17,7 @@ const questionarioValidado = questionarioSchema.safeParse(dadosDoQuestionario);
 export function App() {
   const [telaAtual, setTelaAtual] = useState<TelaAtual>('inicio');
   const [indiceDaPergunta, setIndiceDaPergunta] = useState(0);
+  const [perfil, setPerfil] = useState<PerfilInstituicao | null>(null);
   const [respostas, setRespostas] = useState<Respostas>({});
 
   useEffect(() => {
@@ -42,6 +43,7 @@ export function App() {
   }
 
   function comecarAvaliacao() {
+    setPerfil(null);
     setRespostas({});
     setIndiceDaPergunta(0);
     setTelaAtual('perfil');
@@ -91,8 +93,12 @@ export function App() {
   if (telaAtual === 'perfil') {
     return (
       <PaginaPerfil
+        perfil={perfil}
         aoVoltar={irParaInicio}
-        aoAvancar={() => setTelaAtual('questionario')}
+        aoAvancar={(dados) => {
+          setPerfil(dados);
+          setTelaAtual('questionario');
+        }}
       />
     );
   }
@@ -117,6 +123,8 @@ export function App() {
 
       return (
         <PaginaRelatorio
+          respostas={respostas}
+          perfil={perfil}
           resultado={resultado}
           aoIrParaInicio={irParaInicio}
           aoVoltarParaResultado={() => setTelaAtual('resultado')}
