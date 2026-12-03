@@ -12,6 +12,7 @@ import {
 } from '@mantine/core';
 import { useState } from 'react';
 import { Cabecalho } from '../components/Cabecalho';
+import { opcoesDoPerfil } from '../schema/arquivoRespostas';
 
 export interface PerfilInstituicao {
   nome: string;
@@ -28,7 +29,7 @@ interface PaginaPerfilProps {
 
 interface GrupoDeOpcoesProps {
   titulo: string;
-  opcoes: string[];
+  opcoes: readonly string[];
   valor: string;
   aoMudar: (valor: string) => void;
 }
@@ -88,19 +89,19 @@ export function PaginaPerfil({ perfil, aoVoltar, aoAvancar }: PaginaPerfilProps)
 
               <GrupoDeOpcoes
                 titulo="Porte do hospital"
-                opcoes={['Pequeno', 'Médio', 'Grande']}
+                opcoes={opcoesDoPerfil.porte}
                 valor={porte}
                 aoMudar={setPorte}
               />
               <GrupoDeOpcoes
                 titulo="Quem cuida da TI?"
-                opcoes={['Equipe própria', 'Empresa terceirizada', 'Não temos']}
+                opcoes={opcoesDoPerfil.responsavelPelaTi}
                 valor={responsavelPelaTi}
                 aoMudar={setResponsavelPelaTi}
               />
               <GrupoDeOpcoes
                 titulo="Usa prontuário eletrônico?"
-                opcoes={['Sim', 'Parcialmente', 'Não']}
+                opcoes={opcoesDoPerfil.usoDeProntuario}
                 valor={usoDeProntuario}
                 aoMudar={setUsoDeProntuario}
               />

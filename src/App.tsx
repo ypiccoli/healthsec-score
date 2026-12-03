@@ -1,15 +1,54 @@
 import { Alert, Container } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import dadosDoQuestionario from './data/questionario.json';
-import { PaginaInicial } from './pages/PaginaInicial';
+import { PaginaInicial, type AvisoDaPaginaInicial } from './pages/PaginaInicial';
 import { PaginaPerfil, type PerfilInstituicao } from './pages/PaginaPerfil';
 import { PaginaQuestionario } from './pages/PaginaQuestionario';
 import { PaginaRelatorio } from './pages/PaginaRelatorio';
 import { PaginaResultado } from './pages/PaginaResultado';
 import { calcularScoring } from './scoring';
+import {
+  carregarArquivoDeRespostas,
+  montarArquivoDeRespostas,
+} from './schema/arquivoRespostas';
 import { questionarioSchema, type Respostas } from './schema/questionario';
 
 type TelaAtual = 'inicio' | 'perfil' | 'questionario' | 'resultado' | 'relatorio';
+const chaveDaAvaliacaoSalva = 'healthsec-score-avaliacao';
+const mensagemSemArmazenamento =
+  'Este navegador não permite salvar a avaliação. Você pode usar o site normalmente, mas as respostas não ficam guardadas aqui.';
+
+interface EstadoSalvo {
+  arquivo: ReturnType<typeof montarArquivoDeRespostas>;
+  indiceDaPergunta: number;
+}
+
+// O navegador pode bloquear o localStorage (modo privado, política da instituição).
+// Nesse caso o site segue funcionando, só sem salvar.
+function salvarNoNavegador(estado: EstadoSalvo): boolean {
+  try {
+    window.localStorage.setItem(chaveDaAvaliacaoSalva, JSON.stringify(estado));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function lerDoNavegador(): { sucesso: true; salvo: string | null } | { sucesso: false } {
+  try {
+    return { sucesso: true, salvo: window.localStorage.getItem(chaveDaAvaliacaoSalva) };
+  } catch {
+    return { sucesso: false };
+  }
+}
+
+function apagarDoNavegador() {
+  try {
+    window.localStorage.removeItem(chaveDaAvaliacaoSalva);
+  } catch {
+    // Sem acesso ao armazenamento não há o que apagar.
+  }
+}
 
 // Impede que um arquivo de perguntas inválido chegue até as telas.
 const questionarioValidado = questionarioSchema.safeParse(dadosDoQuestionario);
@@ -19,6 +58,16 @@ export function App() {
   const [indiceDaPergunta, setIndiceDaPergunta] = useState(0);
   const [perfil, setPerfil] = useState<PerfilInstituicao | null>(null);
   const [respostas, setRespostas] = useState<Respostas>({});
+  const [aviso, setAviso] = useState<AvisoDaPaginaInicial | null>(null);
+
+  useEffect(() => {
+    if (!perfil && Object.keys(respostas).length === 0) return;
+
+    salvarNoNavegador({
+      arquivo: montarArquivoDeRespostas(perfil, respostas),
+      indiceDaPergunta,
+    });
+  }, [perfil, respostas, indiceDaPergunta]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -39,19 +88,79 @@ export function App() {
   const perguntaAtual = perguntas[indiceDaPergunta];
 
   function irParaInicio() {
+    setAviso(null);
     setTelaAtual('inicio');
   }
 
   function comecarAvaliacao() {
+    apagarDoNavegador();
+    setAviso(null);
     setPerfil(null);
     setRespostas({});
     setIndiceDaPergunta(0);
     setTelaAtual('perfil');
   }
 
-  function continuarAvaliacaoDemonstrativa() {
-    setIndiceDaPergunta(0);
-    setTelaAtual('questionario');
+  function continuarAvaliacaoSalva() {
+    const leitura = lerDoNavegador();
+    if (!leitura.sucesso) {
+      setAviso({ tipo: 'erro', texto: mensagemSemArmazenamento });
+      return;
+    }
+
+    const salvo = leitura.salvo;
+    if (!salvo) {
+      setAviso({ tipo: 'erro', texto: 'Ainda não há uma avaliação salva neste navegador.' });
+      return;
+    }
+
+    try {
+      const estado = JSON.parse(salvo) as EstadoSalvo;
+      const carregado = carregarArquivoDeRespostas(estado.arquivo, questionario);
+      if (!carregado.sucesso) {
+        setAviso({ tipo: 'erro', texto: carregado.mensagem });
+        return;
+      }
+
+      setPerfil(carregado.perfil);
+      setRespostas(carregado.respostas);
+      const indiceSalvo = Number.isInteger(estado.indiceDaPergunta)
+        ? estado.indiceDaPergunta
+        : 0;
+      setIndiceDaPergunta(Math.max(0, Math.min(indiceSalvo, perguntas.length - 1)));
+      setAviso(null);
+      setTelaAtual('questionario');
+    } catch {
+      setAviso({ tipo: 'erro', texto: 'Não foi possível ler a avaliação salva.' });
+    }
+  }
+
+  async function carregarArquivo(arquivo: File | null) {
+    if (!arquivo) return;
+
+    try {
+      const dados = JSON.parse(await arquivo.text());
+      const carregado = carregarArquivoDeRespostas(dados, questionario);
+      if (!carregado.sucesso) {
+        setAviso({ tipo: 'erro', texto: carregado.mensagem });
+        return;
+      }
+
+      setPerfil(carregado.perfil);
+      setRespostas(carregado.respostas);
+      const primeiraPerguntaSemResposta = perguntas.findIndex(
+        (pergunta) => carregado.respostas[pergunta.id] === undefined,
+      );
+      const avaliacaoCompleta = primeiraPerguntaSemResposta < 0;
+      setIndiceDaPergunta(avaliacaoCompleta ? 0 : primeiraPerguntaSemResposta);
+      setAviso(null);
+      setTelaAtual(avaliacaoCompleta ? 'resultado' : 'questionario');
+    } catch {
+      setAviso({
+        tipo: 'erro',
+        texto: 'Não foi possível ler o arquivo. Escolha um JSON de respostas válido.',
+      });
+    }
   }
 
   function registrarResposta(indiceDaOpcao: number) {
@@ -85,7 +194,9 @@ export function App() {
     return (
       <PaginaInicial
         aoComecar={comecarAvaliacao}
-        aoContinuar={continuarAvaliacaoDemonstrativa}
+        aoContinuar={continuarAvaliacaoSalva}
+        aoCarregarArquivo={carregarArquivo}
+        aviso={aviso}
       />
     );
   }
@@ -149,7 +260,18 @@ export function App() {
       aoResponder={registrarResposta}
       aoAvancar={avancarQuestionario}
       aoVoltar={voltarQuestionario}
-      aoSalvar={irParaInicio}
+      aoSalvar={() => {
+        const salvou = salvarNoNavegador({
+          arquivo: montarArquivoDeRespostas(perfil, respostas),
+          indiceDaPergunta,
+        });
+        setAviso(
+          salvou
+            ? { tipo: 'sucesso', texto: 'Avaliação salva neste navegador.' }
+            : { tipo: 'erro', texto: mensagemSemArmazenamento },
+        );
+        setTelaAtual('inicio');
+      }}
       aoIrParaInicio={irParaInicio}
     />
   );

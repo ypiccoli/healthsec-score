@@ -219,6 +219,10 @@ body {
   background: var(--hs-superficie-neutra);
 }
 
+.explicacao-conteudo {
+  min-width: 0;
+}
+
 .opcao-resposta {
   min-height: 72px;
 }

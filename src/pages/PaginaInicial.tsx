@@ -1,10 +1,17 @@
-import { Button, Container, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, Container, FileInput, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { Cabecalho } from '../components/Cabecalho';
 import { IconeCadeado } from '../components/Icones';
+
+export interface AvisoDaPaginaInicial {
+  tipo: 'sucesso' | 'erro';
+  texto: string;
+}
 
 interface PaginaInicialProps {
   aoComecar: () => void;
   aoContinuar: () => void;
+  aoCarregarArquivo: (arquivo: File | null) => void;
+  aviso: AvisoDaPaginaInicial | null;
 }
 
 const passos = [
@@ -22,7 +29,7 @@ const passos = [
   },
 ];
 
-export function PaginaInicial({ aoComecar, aoContinuar }: PaginaInicialProps) {
+export function PaginaInicial({ aoComecar, aoContinuar, aoCarregarArquivo, aviso }: PaginaInicialProps) {
   return (
     <div className="pagina">
       <Cabecalho aoIrParaInicio={() => undefined} />
@@ -46,6 +53,18 @@ export function PaginaInicial({ aoComecar, aoContinuar }: PaginaInicialProps) {
                 Continuar avaliação salva
               </Button>
             </Group>
+            <Stack gap="xs" maw={420}>
+              <FileInput
+                label="Ou carregue uma avaliação"
+                placeholder="Selecionar arquivo .json"
+                accept="application/json,.json"
+                clearable
+                onChange={aoCarregarArquivo}
+              />
+              {aviso && (
+                <Alert color={aviso.tipo === 'sucesso' ? 'teal' : 'orange'}>{aviso.texto}</Alert>
+              )}
+            </Stack>
           </Stack>
 
           <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg" id="como-funciona">
@@ -66,8 +85,8 @@ export function PaginaInicial({ aoComecar, aoContinuar }: PaginaInicialProps) {
             <Group wrap="nowrap" align="flex-start">
               <IconeCadeado />
               <Text>
-                <strong>Seus dados ficam com você.</strong> Esta versão demonstra apenas as telas;
-                nenhuma informação é enviada para servidor.
+                <strong>Seus dados ficam com você.</strong> As respostas ficam salvas só neste
+                navegador e nada é enviado para servidor.
               </Text>
             </Group>
           </Paper>

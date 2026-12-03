@@ -28,17 +28,6 @@ interface PaginaQuestionarioProps {
   aoIrParaInicio: () => void;
 }
 
-const explicacoesDasPerguntas: Record<string, string> = {
-  'backup-01':
-    'Um backup só protege a instituição quando a equipe confirma que os arquivos podem ser restaurados.',
-  'backup-02':
-    'Uma cópia separada reduz o risco de perder todos os dados em um ataque ou falha na rede principal.',
-  'acessos-01':
-    'O segundo fator dificulta acessos indevidos mesmo quando uma senha é descoberta.',
-  'acessos-02':
-    'Com login compartilhado não dá para saber quem acessou os dados de um paciente ou rastrear um incidente.',
-};
-
 export function PaginaQuestionario({
   questionario,
   indiceDaPergunta,
@@ -154,10 +143,15 @@ export function PaginaQuestionario({
                 <Paper className="explicacao-pergunta" p="lg" radius="md">
                   <Group wrap="nowrap" align="flex-start">
                     <IconeInformacao />
-                    <Text>
-                      <strong>Por que isso importa:</strong>{' '}
-                      {explicacoesDasPerguntas[itemAtual.pergunta.id]}
-                    </Text>
+                    <Stack gap={4} className="explicacao-conteudo">
+                      <Text>
+                        <strong>Por que isso importa:</strong>{' '}
+                        {itemAtual.pergunta.explicacao}
+                      </Text>
+                      <Text size="sm" className="texto-suave">
+                        Referência: {itemAtual.pergunta.referencia}
+                      </Text>
+                    </Stack>
                   </Group>
                 </Paper>
 
