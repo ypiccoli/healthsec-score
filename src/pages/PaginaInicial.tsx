@@ -83,7 +83,7 @@ export function PaginaInicial({
                         c="teal.9"
                         fw={700}
                       >
-                        Ver relatório
+                        Ver resultado
                       </Anchor>
                     </>
                   )}

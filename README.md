@@ -50,7 +50,7 @@ npm install
 npm run dev
 ```
 
-> Estado atual: as telas de início, dados da instituição, questionário, resultado e relatório estão no ar. O questionário tem 20 perguntas em 8 domínios, e o resultado e o relatório ainda mostram dados de demonstração até o motor de scoring ficar pronto.
+> Estado atual: o MVP está completo. O questionário tem 20 perguntas em 8 domínios, o site calcula a nota geral e por domínio, mostra o resultado por domínio, gera o relatório em PDF e permite salvar e carregar as respostas no navegador ou em arquivo `.json`.
 
 ## Quem faz o quê
 

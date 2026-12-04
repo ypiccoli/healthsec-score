@@ -351,11 +351,6 @@ body {
   color: white;
 }
 
-.aviso-demonstracao {
-  color: var(--mantine-color-healthsec-7);
-  font-weight: 600;
-}
-
 @media (max-width: 62em) {
   .grade-questionario,
   .grade-resultado,

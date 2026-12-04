@@ -10,7 +10,6 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { useState } from 'react';
 import { Cabecalho } from '../components/Cabecalho';
 import type { ResultadoScoring } from '../scoring/tipos';
 import { corDaClassificacao, nomeDaClassificacao } from '../components/classificacao';
@@ -33,8 +32,6 @@ export function PaginaRelatorio({
   aoVoltarParaResultado,
   aoIrParaInicio,
 }: PaginaRelatorioProps) {
-  const [mensagemDeDemonstracao, setMensagemDeDemonstracao] = useState('');
-
   function baixarRespostas() {
     const conteudo = montarArquivoDeRespostas(perfil, respostas);
     const arquivo = new Blob([JSON.stringify(conteudo, null, 2)], {
@@ -46,12 +43,6 @@ export function PaginaRelatorio({
     link.download = 'healthsec-respostas.json';
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  function demonstrarAcao(acao: string) {
-    setMensagemDeDemonstracao(
-      `${acao} será implementado em uma próxima etapa do projeto.`,
-    );
   }
 
   return (
@@ -260,31 +251,17 @@ export function PaginaRelatorio({
                 </Title>
 
                 <Text c="gray.2">
-                  Este espaço poderá apresentar o contato da consultoria
+                  Na próxima versão, este espaço vai trazer o contato da consultoria
                   responsável pelas recomendações.
                 </Text>
-
-                <Button
-                  color="gray"
-                  variant="white"
-                  onClick={() => demonstrarAcao('O contato')}
-                >
-                  Falar com a consultoria
-                </Button>
               </Stack>
             </Paper>
 
             <Paper className="faixa-privacidade" p="lg" radius="md">
               <Text>
-                Nenhuma resposta é enviada para servidor nesta demonstração.
+                Nenhuma resposta é enviada para servidor nesta versão.
               </Text>
             </Paper>
-
-            {mensagemDeDemonstracao && (
-              <Text className="aviso-demonstracao">
-                {mensagemDeDemonstracao}
-              </Text>
-            )}
           </Stack>
         </div>
       </Container>
