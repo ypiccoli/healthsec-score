@@ -62,14 +62,33 @@ body {
 }
 
 .etapa-fluxo {
-  padding: 8px 14px;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
   color: var(--hs-texto-suave);
   font-weight: 600;
   white-space: nowrap;
 }
 
+.etapa-numero {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
 .etapa-atual {
+  color: var(--mantine-color-healthsec-7);
+}
+
+.etapa-atual .etapa-numero {
+  border-color: var(--mantine-color-healthsec-7);
   background: var(--mantine-color-healthsec-7);
   color: white;
 }
@@ -138,6 +157,15 @@ body {
 .faixa-privacidade {
   background: var(--hs-superficie-suave);
   color: var(--hs-texto);
+}
+
+.icone-cadeado {
+  display: flex;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
 }
 
 .formulario-perfil {
@@ -211,6 +239,13 @@ body {
   color: var(--mantine-color-healthsec-7);
 }
 
+.ponto-dominio {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mantine-color-healthsec-7);
+}
+
 .cartao-pergunta {
   padding: clamp(24px, 4vw, 48px);
 }
@@ -221,6 +256,28 @@ body {
 
 .explicacao-conteudo {
   min-width: 0;
+}
+
+.progresso-barra {
+  background: var(--hs-superficie-neutra);
+}
+
+.icone-informacao {
+  display: flex;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.icone-informacao svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
 }
 
 .opcao-resposta {

@@ -50,7 +50,8 @@ export function Cabecalho({
                     key={etapa.id}
                     className={`etapa-fluxo ${atual ? 'etapa-atual' : ''} ${concluida ? 'etapa-concluida' : ''}`}
                   >
-                    {indice + 1} {etapa.rotulo} {concluida ? '✓' : ''}
+                    <span className="etapa-numero">{concluida ? '✓' : indice + 1}</span>
+                    <span>{etapa.rotulo}</span>
                   </Text>
                 );
               })}

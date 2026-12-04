@@ -156,7 +156,7 @@ export function PaginaResultado({
                       {/* Sem shape, o Recharts descarta a barra de nota 0 junto com o fundo. */}
                       <Bar dataKey="scoreExibicao" barSize={12} radius={6}
                         shape={<Rectangle />}
-                        fill="var(--mantine-color-healthsec-7)"
+                        fill="var(--mantine-color-healthsec-5)"
                         background={{ fill: 'var(--hs-superficie-neutra)', radius: 6 }}
                         isAnimationActive={false} />
                     </BarChart>

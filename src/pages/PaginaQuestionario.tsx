@@ -101,7 +101,9 @@ export function PaginaQuestionario({
                     key={dominio.id}
                     className={`item-dominio ${atual ? 'item-dominio-atual' : ''} ${concluido ? 'item-dominio-concluido' : ''}`}
                   >
-                    <span className="estado-dominio">{concluido ? '✓' : atual ? '•' : ''}</span>
+                    <span className="estado-dominio">
+                      {concluido ? '✓' : atual ? <span className="ponto-dominio" aria-hidden="true" /> : ''}
+                    </span>
                     <Text flex={1}>{dominio.nome}</Text>
                     {atual && (
                       <Text size="sm" fw={700}>
@@ -127,7 +129,13 @@ export function PaginaQuestionario({
                 </Text>
                 <Text fw={800}>{Math.round(progresso)}%</Text>
               </Group>
-              <Progress value={progresso} size="sm" aria-label="Progresso geral" />
+              <Progress
+                value={progresso}
+                size="sm"
+                color="healthsec.5"
+                className="progresso-barra"
+                aria-label="Progresso geral"
+              />
             </div>
 
             <Paper className="cartao-site cartao-pergunta" radius="md">
@@ -142,7 +150,9 @@ export function PaginaQuestionario({
 
                 <Paper className="explicacao-pergunta" p="lg" radius="md">
                   <Group wrap="nowrap" align="flex-start">
-                    <IconeInformacao />
+                    <span className="icone-informacao">
+                      <IconeInformacao tamanho={22} />
+                    </span>
                     <Stack gap={4} className="explicacao-conteudo">
                       <Text>
                         <strong>Por que isso importa:</strong>{' '}

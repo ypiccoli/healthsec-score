@@ -23,6 +23,30 @@ interface EstadoSalvo {
   indiceDaPergunta: number;
 }
 
+function interpretarEstadoSalvo(dados: unknown): EstadoSalvo | null {
+  if (!dados || typeof dados !== 'object') return null;
+
+  const possivelEstado = dados as Partial<EstadoSalvo>;
+  if (possivelEstado.arquivo) {
+    const indiceDaPergunta =
+      typeof possivelEstado.indiceDaPergunta === 'number' &&
+      Number.isInteger(possivelEstado.indiceDaPergunta)
+        ? possivelEstado.indiceDaPergunta
+        : 0;
+
+    return {
+      arquivo: possivelEstado.arquivo,
+      indiceDaPergunta,
+    };
+  }
+
+  // Compatibilidade com avaliações salvas antes de existir o índice da pergunta.
+  return {
+    arquivo: dados as EstadoSalvo['arquivo'],
+    indiceDaPergunta: 0,
+  };
+}
+
 // O navegador pode bloquear o localStorage (modo privado, política da instituição).
 // Nesse caso o site segue funcionando, só sem salvar.
 function salvarNoNavegador(estado: EstadoSalvo): boolean {
@@ -50,8 +74,41 @@ function apagarDoNavegador() {
   }
 }
 
+function existeAvaliacaoSalva(): boolean {
+  const leitura = lerDoNavegador();
+  if (!leitura.sucesso || !leitura.salvo) return false;
+
+  try {
+    return Boolean(interpretarEstadoSalvo(JSON.parse(leitura.salvo))?.arquivo);
+  } catch {
+    return false;
+  }
+}
+
+function avaliacaoSalvaEstaCompleta(questionario: ReturnType<typeof questionarioSchema.parse>): boolean {
+  const leitura = lerDoNavegador();
+  if (!leitura.sucesso || !leitura.salvo) return false;
+
+  try {
+    const estado = interpretarEstadoSalvo(JSON.parse(leitura.salvo));
+    if (!estado) return false;
+
+    const carregado = carregarArquivoDeRespostas(estado.arquivo, questionario);
+    if (!carregado.sucesso) return false;
+
+    return questionario.dominios
+      .flatMap((dominio) => dominio.perguntas)
+      .every((pergunta) => carregado.respostas[pergunta.id] !== undefined);
+  } catch {
+    return false;
+  }
+}
+
 // Impede que um arquivo de perguntas inválido chegue até as telas.
 const questionarioValidado = questionarioSchema.safeParse(dadosDoQuestionario);
+const questionarioParaValidacaoDaAvaliacao = questionarioValidado.success
+  ? questionarioValidado.data
+  : null;
 
 export function App() {
   const [telaAtual, setTelaAtual] = useState<TelaAtual>('inicio');
@@ -59,6 +116,7 @@ export function App() {
   const [perfil, setPerfil] = useState<PerfilInstituicao | null>(null);
   const [respostas, setRespostas] = useState<Respostas>({});
   const [aviso, setAviso] = useState<AvisoDaPaginaInicial | null>(null);
+  const [avaliacaoSalvaCompleta, setAvaliacaoSalvaCompleta] = useState(false);
 
   useEffect(() => {
     if (!perfil && Object.keys(respostas).length === 0) return;
@@ -72,6 +130,17 @@ export function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [telaAtual, indiceDaPergunta]);
+
+  useEffect(() => {
+    if (existeAvaliacaoSalva()) {
+      setAviso({ tipo: 'sucesso', texto: 'Há uma avaliação salva neste navegador.' });
+      setAvaliacaoSalvaCompleta(
+        questionarioParaValidacaoDaAvaliacao
+          ? avaliacaoSalvaEstaCompleta(questionarioParaValidacaoDaAvaliacao)
+          : false,
+      );
+    }
+  }, []);
 
   if (!questionarioValidado.success) {
     return (
@@ -88,20 +157,27 @@ export function App() {
   const perguntaAtual = perguntas[indiceDaPergunta];
 
   function irParaInicio() {
-    setAviso(null);
+    const existeAvaliacao = existeAvaliacaoSalva();
+    setAviso(
+      existeAvaliacao
+        ? { tipo: 'sucesso', texto: 'Há uma avaliação salva neste navegador.' }
+        : null,
+    );
+    setAvaliacaoSalvaCompleta(existeAvaliacao && avaliacaoSalvaEstaCompleta(questionario));
     setTelaAtual('inicio');
   }
 
   function comecarAvaliacao() {
     apagarDoNavegador();
     setAviso(null);
+    setAvaliacaoSalvaCompleta(false);
     setPerfil(null);
     setRespostas({});
     setIndiceDaPergunta(0);
     setTelaAtual('perfil');
   }
 
-  function continuarAvaliacaoSalva() {
+  function continuarAvaliacaoSalva(abrirResultado = false) {
     const leitura = lerDoNavegador();
     if (!leitura.sucesso) {
       setAviso({ tipo: 'erro', texto: mensagemSemArmazenamento });
@@ -115,7 +191,12 @@ export function App() {
     }
 
     try {
-      const estado = JSON.parse(salvo) as EstadoSalvo;
+      const estado = interpretarEstadoSalvo(JSON.parse(salvo));
+      if (!estado) {
+        setAviso({ texto: 'Não foi possível ler a avaliação salva.', tipo: 'erro' });
+        return;
+      }
+
       const carregado = carregarArquivoDeRespostas(estado.arquivo, questionario);
       if (!carregado.sucesso) {
         setAviso({ tipo: 'erro', texto: carregado.mensagem });
@@ -124,12 +205,17 @@ export function App() {
 
       setPerfil(carregado.perfil);
       setRespostas(carregado.respostas);
-      const indiceSalvo = Number.isInteger(estado.indiceDaPergunta)
-        ? estado.indiceDaPergunta
-        : 0;
-      setIndiceDaPergunta(Math.max(0, Math.min(indiceSalvo, perguntas.length - 1)));
+      const primeiraPerguntaSemResposta = perguntas.findIndex(
+        (pergunta) => carregado.respostas[pergunta.id] === undefined,
+      );
+      const avaliacaoCompleta = primeiraPerguntaSemResposta < 0;
+      const indiceSalvo = Math.max(0, Math.min(estado.indiceDaPergunta, perguntas.length - 1));
+      setIndiceDaPergunta(
+        avaliacaoCompleta ? indiceSalvo : primeiraPerguntaSemResposta,
+      );
       setAviso(null);
-      setTelaAtual('questionario');
+      setAvaliacaoSalvaCompleta(avaliacaoCompleta);
+      setTelaAtual(abrirResultado && avaliacaoCompleta ? 'resultado' : 'questionario');
     } catch {
       setAviso({ tipo: 'erro', texto: 'Não foi possível ler a avaliação salva.' });
     }
@@ -154,6 +240,7 @@ export function App() {
       const avaliacaoCompleta = primeiraPerguntaSemResposta < 0;
       setIndiceDaPergunta(avaliacaoCompleta ? 0 : primeiraPerguntaSemResposta);
       setAviso(null);
+      setAvaliacaoSalvaCompleta(false);
       setTelaAtual(avaliacaoCompleta ? 'resultado' : 'questionario');
     } catch {
       setAviso({
@@ -197,6 +284,10 @@ export function App() {
         aoContinuar={continuarAvaliacaoSalva}
         aoCarregarArquivo={carregarArquivo}
         aviso={aviso}
+        avaliacaoSalvaCompleta={avaliacaoSalvaCompleta}
+        aoVerRelatorio={() => {
+          continuarAvaliacaoSalva(true);
+        }}
       />
     );
   }
@@ -265,11 +356,15 @@ export function App() {
           arquivo: montarArquivoDeRespostas(perfil, respostas),
           indiceDaPergunta,
         });
+        const avaliacaoCompleta = perguntas.every(
+          (pergunta) => respostas[pergunta.id] !== undefined,
+        );
         setAviso(
           salvou
             ? { tipo: 'sucesso', texto: 'Avaliação salva neste navegador.' }
             : { tipo: 'erro', texto: mensagemSemArmazenamento },
         );
+        setAvaliacaoSalvaCompleta(salvou && avaliacaoCompleta);
         setTelaAtual('inicio');
       }}
       aoIrParaInicio={irParaInicio}

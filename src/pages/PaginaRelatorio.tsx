@@ -85,7 +85,7 @@ export function PaginaRelatorio({
                 </Text>
               </Group>
 
-              <Divider size="md" color="dark" />
+              <Divider size="md" color="healthsec.5" />
 
               <Group align="center" className="resumo-relatorio">
                 <Text fw={900} fz={64} lh={1}>

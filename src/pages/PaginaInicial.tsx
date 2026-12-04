@@ -1,4 +1,4 @@
-import { Alert, Button, Container, FileInput, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Alert, Anchor, Button, Container, FileInput, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { Cabecalho } from '../components/Cabecalho';
 import { IconeCadeado } from '../components/Icones';
 
@@ -12,6 +12,8 @@ interface PaginaInicialProps {
   aoContinuar: () => void;
   aoCarregarArquivo: (arquivo: File | null) => void;
   aviso: AvisoDaPaginaInicial | null;
+  avaliacaoSalvaCompleta: boolean;
+  aoVerRelatorio: () => void;
 }
 
 const passos = [
@@ -29,7 +31,14 @@ const passos = [
   },
 ];
 
-export function PaginaInicial({ aoComecar, aoContinuar, aoCarregarArquivo, aviso }: PaginaInicialProps) {
+export function PaginaInicial({
+  aoComecar,
+  aoContinuar,
+  aoCarregarArquivo,
+  aviso,
+  avaliacaoSalvaCompleta,
+  aoVerRelatorio,
+}: PaginaInicialProps) {
   return (
     <div className="pagina">
       <Cabecalho aoIrParaInicio={() => undefined} />
@@ -62,7 +71,23 @@ export function PaginaInicial({ aoComecar, aoContinuar, aoCarregarArquivo, aviso
                 onChange={aoCarregarArquivo}
               />
               {aviso && (
-                <Alert color={aviso.tipo === 'sucesso' ? 'teal' : 'orange'}>{aviso.texto}</Alert>
+                <Alert color={aviso.tipo === 'sucesso' ? 'teal' : 'orange'}>
+                  {aviso.texto}
+                  {aviso.tipo === 'sucesso' && avaliacaoSalvaCompleta && (
+                    <>
+                      {' '}
+                      <Anchor
+                        component="button"
+                        type="button"
+                        onClick={aoVerRelatorio}
+                        c="teal.9"
+                        fw={700}
+                      >
+                        Ver relatório
+                      </Anchor>
+                    </>
+                  )}
+                </Alert>
               )}
             </Stack>
           </Stack>
@@ -83,7 +108,9 @@ export function PaginaInicial({ aoComecar, aoContinuar, aoCarregarArquivo, aviso
 
           <Paper className="faixa-privacidade" p="lg" radius="md">
             <Group wrap="nowrap" align="flex-start">
-              <IconeCadeado />
+              <span className="icone-cadeado">
+                <IconeCadeado tamanho={22} />
+              </span>
               <Text>
                 <strong>Seus dados ficam com você.</strong> As respostas ficam salvas só neste
                 navegador e nada é enviado para servidor.
